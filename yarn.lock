@@ -36,7 +36,7 @@ __metadata:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
     alcalzone-shared: "npm:^5.0.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     typescript: "npm:~5.9.3"
   languageName: unknown
   linkType: soft
@@ -48,7 +48,7 @@ __metadata:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
     alcalzone-shared: "npm:^5.0.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     typescript: "npm:~5.9.3"
   languageName: unknown
   linkType: soft
@@ -59,7 +59,7 @@ __metadata:
   dependencies:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     typescript: "npm:~5.9.3"
   languageName: unknown
   linkType: soft
@@ -71,7 +71,7 @@ __metadata:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
     alcalzone-shared: "npm:^5.0.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     ky: "npm:^1.7.5"
     semver: "npm:^7.7.2"
     typescript: "npm:~5.9.3"
@@ -84,7 +84,7 @@ __metadata:
   dependencies:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     semver: "npm:^7.7.2"
     typescript: "npm:~5.9.3"
   languageName: unknown
@@ -96,7 +96,7 @@ __metadata:
   dependencies:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     tiny-glob: "npm:^0.2.9"
     typescript: "npm:~5.9.3"
   languageName: unknown
@@ -108,7 +108,7 @@ __metadata:
   dependencies:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     typescript: "npm:~5.9.3"
   languageName: unknown
   linkType: soft
@@ -121,7 +121,7 @@ __metadata:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
     alcalzone-shared: "npm:^5.0.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     semver: "npm:^7.7.2"
     typescript: "npm:~5.9.3"
   languageName: unknown
@@ -133,7 +133,7 @@ __metadata:
   dependencies:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     typescript: "npm:~5.9.3"
   languageName: unknown
   linkType: soft
@@ -145,7 +145,7 @@ __metadata:
     "@alcalzone/release-script-core": "npm:5.2.0"
     "@alcalzone/release-script-testing": "npm:5.2.0"
     alcalzone-shared: "npm:^5.0.0"
-    jest-extended: "npm:^3.1.0"
+    jest-extended: "npm:^3.2.4"
     semver: "npm:^7.7.2"
     tiny-glob: "npm:^0.2.9"
     typescript: "npm:~5.9.3"
@@ -3521,7 +3521,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jest-extended@npm:^3.1.0":
+"jest-extended@npm:^3.2.4":
   version: 3.2.4
   resolution: "jest-extended@npm:3.2.4"
   dependencies:
