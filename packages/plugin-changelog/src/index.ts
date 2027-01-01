@@ -70,10 +70,10 @@ export function parseChangelogFile(
 		entries.push(entry.trim());
 
 		// Remember where the changelog starts and ends
-		if (!firstStartIndex) firstStartIndex = matchStart.index;
+		if (firstStartIndex === undefined) firstStartIndex = matchStart.index;
 		lastEndIndex = matchStart.index + entry.length;
 	}
-	if (!firstStartIndex) {
+	if (firstStartIndex === undefined) {
 		// no entries found
 		return {
 			before: changelog,
@@ -155,14 +155,14 @@ class ChangelogPlugin implements Plugin {
 		const parsed = parseChangelogFile(changelog, changelogPlaceholderPrefix);
 		const changelogHasFinalNewline = changelog.replace(/(\r|\n|\r\n)/g, "\n").endsWith("\n");
 		let parsedOld: typeof parsed | undefined;
-		if (changelogOld) {
+		if (changelogOld !== undefined) {
 			parsedOld = parseChangelogFile(changelogOld, changelogPlaceholderPrefix.substr(1));
 		}
 
 		// When CHANGELOG_OLD.md is present, a trailing footer paragraph linking to
 		// CHANGELOG_OLD.md (any phrasing/link text) must stay in the README and not
 		// be rotated. Move it from the last entry into the "after" section verbatim.
-		if (changelogOld && parsed.entries.length > 0) {
+		if (changelogOld !== undefined && parsed.entries.length > 0) {
 			const lastIndex = parsed.entries.length - 1;
 			const olderEntriesFooterRegex = /\n+([^\n]*\]\(CHANGELOG_OLD\.md\)[^\n]*)$/;
 			const footerMatch = olderEntriesFooterRegex.exec(parsed.entries[lastIndex]);

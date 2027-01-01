@@ -3,7 +3,7 @@ import { assertReleaseError, createMockContext, TestFS } from "@alcalzone/releas
 import fs from "node:fs/promises";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import ChangelogPlugin from "./index.js";
+import ChangelogPlugin, { parseChangelogFile } from "./index.js";
 
 const fixtures = {
 	readme_noPlaceholder: `# README
@@ -741,6 +741,48 @@ ${fixtures.readme_olderEntriesFooter}
 ${fixtures.readme_trailingSection}`);
 		});
 
+		it("rotates entries into an empty CHANGELOG_OLD.md", async () => {
+			const changelogPlugin = new ChangelogPlugin();
+			const context = createMockContext({
+				plugins: [changelogPlugin],
+				cwd: testFSRoot,
+				argv: {
+					numChangelogEntries: 2,
+				},
+			});
+
+			await testFS.create({
+				"README.md": `${fixtures.readme_testParseHeader}
+${fixtures.readme_testParse1}
+
+${fixtures.readme_testParse2}
+
+${fixtures.readme_testParse3}
+
+${fixtures.readme_olderEntriesFooter}`,
+				"CHANGELOG_OLD.md": "",
+			});
+
+			await changelogPlugin.executeStage(context, DefaultStages.check);
+			expect(context.errors).toHaveLength(0);
+
+			context.setData("version_new", "2.3.4");
+			await changelogPlugin.executeStage(context, DefaultStages.edit);
+
+			const readmeContent = await fs.readFile(path.join(testFSRoot, "README.md"), "utf8");
+			const oldContent = await fs.readFile(path.join(testFSRoot, "CHANGELOG_OLD.md"), "utf8");
+
+			expect(readmeContent).toBe(`${fixtures.readme_testParseHeader}
+
+${fixtures.readme_testReplaced}
+
+${fixtures.readme_testParse2}
+
+${fixtures.readme_olderEntriesFooter}`);
+
+			expect(oldContent).toBe(fixtures.readme_testParse3.slice(1));
+		});
+
 		it("removes unnecessary blank linkes from the changelog", async () => {
 			const changelogPlugin = new ChangelogPlugin();
 			const context = createMockContext({
@@ -942,5 +984,24 @@ ${fixtures.changelog_old_testParseFooter}`;
 			const afterCleanup = await fs.readFile(path.join(testFSRoot, "CHANGELOG.md"), "utf8");
 			expect(afterCleanup).toBe(fileContent);
 		});
+	});
+});
+
+describe("parseChangelogFile", () => {
+	const entry1 = `## 1.2.3 (2024-01-01)
+* Did something`;
+	const entry2 = `## 1.2.2 (2023-12-01)
+* Did something else`;
+
+	it("handles a single changelog entry at the very start of the text", () => {
+		const parsed = parseChangelogFile(entry1, "##");
+		expect(parsed.before).toBe("");
+		expect(parsed.entries).toEqual([entry1]);
+	});
+
+	it("handles multiple changelog entries starting at the very start of the text", () => {
+		const parsed = parseChangelogFile(`${entry1}\n\n${entry2}`, "##");
+		expect(parsed.before).toBe("");
+		expect(parsed.entries).toEqual([entry1, entry2]);
 	});
 });
