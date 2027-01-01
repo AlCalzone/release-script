@@ -18,8 +18,8 @@
     "packages/*"
   ],
   "devDependencies": {
-    "@commitlint/cli": "^20.1.0",
-    "@commitlint/config-conventional": "^20.0.0",
+    "@commitlint/cli": "^20.5.3",
+    "@commitlint/config-conventional": "^20.5.3",
     "@tsconfig/node18": "^18.2.8",
     "@types/node": "^18.19.129",
     "@types/semver": "^7.7.1",
