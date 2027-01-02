@@ -14,6 +14,7 @@ Automate the monotonous tasks when it comes to releasing new versions of your pr
     - Bump the version in `io-package.json`
     - Update the `news` in `io-package.json` and auto-translate the changelog to the other languages
     - Remove old `news`
+    - Give the detailed news in `admin/news` the new version
 
 Together with the corresponding **Github Actions** workflow (more on that below) this enables auto-publishing on `npm` and `Github Releases` if the build was successful.
 
@@ -476,6 +477,20 @@ npm run release patch -- --no-workflow-check
 #### Limit the number of news in `io-package.json` (`--numNews` or `--nn`)
 
 By default the most recent 7 news entries are kept in `io-package.json`. Using this option, you can change the limit.
+
+#### Detailed news in `admin/news`
+
+After an update, ioBroker.admin can show [what is new in an adapter](https://github.com/ioBroker/ioBroker.admin#what-is-new-in-an-adapter), using the files `admin/news/<version>.md` (English) and `admin/news/<version>.<language>.md` of the adapter. While the next version is not known yet, use any key instead of the version, e.g. `next`. The release script replaces it with the new version:
+
+```text
+admin/news/next.md     =>  admin/news/1.3.0.md
+admin/news/next.de.md  =>  admin/news/1.3.0.de.md
+```
+
+- The key may contain letters, digits, `-` and `_`, but no dots. `README.md` is ignored.
+- The files of several keys are joined in alphabetical order, so each pull request can bring its own file. If one of them is not translated into a language, its English text is used there.
+- Files that already have a version in their name are not changed, except those of the new version: the other texts are appended to them.
+- Pictures are not renamed, so the links to them stay valid. Use different names for them in each release, e.g. `img/tiles-dialog.png`.
 
 #### Use DeepL API for translation
 

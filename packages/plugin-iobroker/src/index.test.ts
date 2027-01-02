@@ -286,6 +286,33 @@ describe("ioBroker plugin", () => {
 			await iobPlugin.executeStage(context, DefaultStages.check);
 			expect(context.errors).toHaveLength(0);
 		});
+
+		it("checks the names of the files in admin/news", async () => {
+			const iobPlugin = new IoBrokerPlugin();
+			const context = createMockContext({
+				plugins: [iobPlugin],
+				cwd: testFSRoot,
+			});
+			context.setData("version", fixtures.package_version);
+			await testFS.create({
+				"io-package.json": fixtures.ioPackage_correctVersion,
+				"admin/news/README.md": "",
+				"admin/news/1.2.3.md": "",
+				"admin/news/tiles.md": "",
+				"admin/news/tiles.en.md": "",
+				"admin/news/tiles.de.md": "",
+				"admin/news/tiles.xx.md": "",
+				"admin/news/1.3.md": "",
+			});
+			await iobPlugin.executeStage(context, DefaultStages.check);
+			expect(context.errors).toEqual([
+				expect.stringMatching(/tiles\.en\.md and .+tiles\.md are for the same language/),
+			]);
+			expect(context.warnings).toEqual([
+				expect.stringMatching(/1\.3\.md will not be shown/),
+				expect.stringMatching(/tiles\.xx\.md will not be shown/),
+			]);
+		});
 	});
 
 	describe("edit stage", () => {
@@ -376,6 +403,117 @@ describe("ioBroker plugin", () => {
 			const packPath = path.join(testFSRoot, "io-package.json");
 			const fileContent = (await fs.readFile(packPath, "utf8")).trim();
 			expect(fileContent).toBe(fixtures.ioPackage_news_NEXT_bumped);
+		});
+
+		describe("admin/news", () => {
+			async function release(
+				files: Record<string, string>,
+				argv: Record<string, string | boolean> = {},
+			): Promise<Record<string, string>> {
+				const iobPlugin = new IoBrokerPlugin();
+				const context = createMockContext({
+					plugins: [iobPlugin],
+					cwd: testFSRoot,
+					argv,
+				});
+				context.setData("io-package.json", JSON.parse(fixtures.ioPackage_correctVersion));
+				context.setData("version_new", "2.0.0");
+				context.setData("changelog_new", "This is new");
+
+				const root = (argv.ioPackage as string) ?? ".";
+				await testFS.create(
+					Object.fromEntries(
+						Object.entries(files).map(([name, content]) => [
+							`${root}/admin/news/${name}`,
+							content,
+						]),
+					),
+				);
+				await iobPlugin.executeStage(context, DefaultStages.edit);
+
+				const directory = path.join(testFSRoot, root, "admin/news");
+				const ret: Record<string, string> = {};
+				for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+					if (entry.isFile()) {
+						ret[entry.name] = await fs.readFile(
+							path.join(directory, entry.name),
+							"utf8",
+						);
+					}
+				}
+				return ret;
+			}
+
+			it("replaces the key in the file names with the new version", async () => {
+				expect(
+					await release({
+						"1.2.3.md": "old",
+						"1.2.3.de.md": "alt",
+						"README.md": "readme",
+						"tiles.md": "## Tiles\n![](img/tiles.png)\n",
+						"tiles.de.md": "## Kacheln\n",
+						"tiles.zh-cn.md": "zh",
+						"img/tiles.png": "png",
+					}),
+				).toEqual({
+					"1.2.3.md": "old",
+					"1.2.3.de.md": "alt",
+					"README.md": "readme",
+					"2.0.0.md": "## Tiles\n![](img/tiles.png)\n",
+					"2.0.0.de.md": "## Kacheln\n",
+					"2.0.0.zh-cn.md": "zh",
+				});
+				expect(await fs.readdir(path.join(testFSRoot, "admin/news/img"))).toEqual([
+					"tiles.png",
+				]);
+			});
+
+			it("accepts any key without a dot", async () => {
+				for (const key of ["next", "NEXT", "3971", "3971-tiles", "_new", "übersicht"]) {
+					expect(await release({ [`${key}.md`]: "en", [`${key}.de.md`]: "de" })).toEqual({
+						"2.0.0.md": "en",
+						"2.0.0.de.md": "de",
+					});
+				}
+			});
+
+			it("accepts .en.md for English", async () => {
+				expect(await release({ "next.en.md": "en", "next.DE.md": "de" })).toEqual({
+					"2.0.0.md": "en",
+					"2.0.0.de.md": "de",
+				});
+			});
+
+			it("joins several texts and falls back to English for missing translations", async () => {
+				expect(
+					await release({
+						"2.0.0.md": "first\n",
+						"2.0.0.de.md": "erstens\n",
+						"chart.md": "chart\n",
+						"tiles.md": "tiles\n",
+						"tiles.de.md": "Kacheln\n",
+					}),
+				).toEqual({
+					"2.0.0.md": "first\n\nchart\n\ntiles\n",
+					"2.0.0.de.md": "erstens\n\nchart\n\nKacheln\n",
+				});
+			});
+
+			it("leaves files alone that have neither a version nor a key", async () => {
+				const files = { "1.3.md": "a", "tiles.xx.md": "b", "notes.txt": "c" };
+				expect(await release(files)).toEqual(files);
+			});
+
+			it("looks for the folder next to io-package.json", async () => {
+				expect(
+					await release({ "tiles.md": "tiles" }, { ioPackage: "packages/foobar" }),
+				).toEqual({ "2.0.0.md": "tiles" });
+			});
+
+			it("does not change anything in a dry run", async () => {
+				const files = { "tiles.md": "tiles", "tiles.de.md": "Kacheln" };
+				expect(await release(files, { dryRun: true })).toEqual(files);
+			});
 		});
 	});
 });
