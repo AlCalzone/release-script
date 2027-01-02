@@ -3,6 +3,9 @@
     Placeholder for the next version (at the beginning of the line):
     ## **WORK IN PROGRESS**
 -->
+## **WORK IN PROGRESS**
+* `iobroker` plugin: Rename `admin/news/<key>[.<language>].md`, e.g. `next.de.md`, to the new version
+
 ## 5.2.2 (2026-07-31)
 * `license` plugin: Do not complain about outdated copyright year in GPL and similar licenses (#209)
 

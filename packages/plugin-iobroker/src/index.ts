@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import path from "path";
 import semver from "semver";
 import type { Argv } from "yargs";
+import { ADMIN_NEWS_FOLDER, convertAdminNews, planAdminNews, readAdminNews } from "./adminNews.js";
 import { cleanChangelogForNews, limitKeys, prependKey } from "./tools.js";
 import { translateText } from "./translate.js";
 
@@ -16,6 +17,12 @@ function getDesiredIoPackVersion(context: Context): string {
 	} else {
 		return version;
 	}
+}
+
+function getIoPackDirectory(context: Context): string {
+	return context.argv.ioPackage
+		? path.join(context.cwd, context.argv.ioPackage as string)
+		: context.cwd;
 }
 
 class IoBrokerPlugin implements Plugin {
@@ -62,10 +69,7 @@ class IoBrokerPlugin implements Plugin {
 
 	private async checkIoPackage(context: Context): Promise<void> {
 		// ensure that io-package.json exists and has a valid version
-		let ioPackDirectory = context.cwd;
-		if (context.argv.ioPackage) {
-			ioPackDirectory = path.join(ioPackDirectory, context.argv.ioPackage as string);
-		}
+		const ioPackDirectory = getIoPackDirectory(context);
 		const ioPackPath = path.join(ioPackDirectory, "io-package.json");
 		if (!(await pathExists(ioPackPath))) {
 			context.cli.fatal(`io-package.json not found in ${ioPackDirectory}!`);
@@ -186,18 +190,47 @@ You can suppress this check with the ${colors.bold("--no-workflow-check")} flag.
 		}
 
 		if (!context.argv.dryRun) {
-			let ioPackDirectory = context.cwd;
-			if (context.argv.ioPackage) {
-				ioPackDirectory = path.join(ioPackDirectory, context.argv.ioPackage as string);
-			}
-			const ioPackPath = path.join(ioPackDirectory, "io-package.json");
+			const ioPackPath = path.join(getIoPackDirectory(context), "io-package.json");
 			await writeJson(ioPackPath, ioPack);
+		}
+
+		await this.convertAdminNews(context, newVersion);
+	}
+
+	private async checkAdminNews(context: Context): Promise<void> {
+		const news = await readAdminNews(path.join(getIoPackDirectory(context), ADMIN_NEWS_FOLDER));
+		for (const [file1, file2] of news.duplicates) {
+			context.cli.error(
+				`${ADMIN_NEWS_FOLDER}/${file1} and ${ADMIN_NEWS_FOLDER}/${file2} are for the same language, please remove one of them!`,
+			);
+		}
+		for (const file of news.unknown) {
+			context.cli.warn(
+				`${ADMIN_NEWS_FOLDER}/${file} will not be shown to users. The name must be <key>.md or <key>.<language>.md, without other dots.`,
+			);
+		}
+	}
+
+	/** Gives the news for ioBroker.admin that have no version in their file name the new version */
+	private async convertAdminNews(context: Context, newVersion: string): Promise<void> {
+		const directory = path.join(getIoPackDirectory(context), ADMIN_NEWS_FOLDER);
+		const conversions = planAdminNews(await readAdminNews(directory), newVersion);
+		for (const { target, sources } of conversions) {
+			context.cli.log(
+				`${context.argv.dryRun ? "Dry run, would convert" : "converting"} ${ADMIN_NEWS_FOLDER}: ${sources.join(
+					" + ",
+				)} => ${context.cli.colors.green(target)}`,
+			);
+		}
+		if (!context.argv.dryRun) {
+			await convertAdminNews(directory, conversions);
 		}
 	}
 
 	async executeStage(context: Context, stage: Stage): Promise<void> {
 		if (stage.id === "check") {
 			await this.checkIoPackage(context);
+			await this.checkAdminNews(context);
 			if (!context.argv.noWorkflowCheck) {
 				await this.checkWorkflow(context);
 			}
